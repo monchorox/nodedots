@@ -60,7 +60,7 @@ export function isModuleConfigPath(path: string): boolean {
   return CONFIG_FILE.test(normalizePath(path));
 }
 
-function isPackageConfigPath(path: string): boolean {
+export function isPackageConfigPath(path: string): boolean {
   return PACKAGE_FILE.test(normalizePath(path));
 }
 
@@ -178,14 +178,14 @@ function collectSubpathTargets(
   }
 }
 
-function parsePackageImports(path: string, text: string): SubpathImport[] | null {
+function parsePackageImports(path: string, text: string): SubpathImport[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return null;
+    return [];
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return [];
   const imports = (parsed as { imports?: unknown }).imports;
   if (typeof imports !== "object" || imports === null || Array.isArray(imports)) return [];
 
@@ -221,17 +221,14 @@ export function parseModuleConfigs(contents: Map<string, string>): ModuleConfig[
   const configs: ModuleConfig[] = [];
   for (const [path, text] of contents) {
     if (isPackageConfigPath(path)) {
-      const subpathImports = parsePackageImports(path, text);
-      if (subpathImports !== null) {
-        configs.push({
-          dir: dirname(path),
-          path,
-          kind: "package",
-          baseUrl: null,
-          aliases: [],
-          subpathImports,
-        });
-      }
+      configs.push({
+        dir: dirname(path),
+        path,
+        kind: "package",
+        baseUrl: null,
+        aliases: [],
+        subpathImports: parsePackageImports(path, text),
+      });
       continue;
     }
     if (!isModuleConfigPath(path)) continue;

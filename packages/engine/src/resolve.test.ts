@@ -197,13 +197,15 @@ describe("package.json subpath imports", () => {
     expect(resolver.isLocal("src/index.ts", "#ext")).toBe(false);
   });
 
-  it("ignores malformed package.json without throwing", () => {
+  it("ignores malformed package.json without throwing and does not fall back to parent imports", () => {
     const resolver = resolverFor({
-      "package.json": "{ not valid json",
-      "src/index.ts": "",
+      "package.json": JSON.stringify({ imports: { "#lib/*": "./src/lib/*" } }),
+      "src/lib/a.ts": "",
+      "packages/broken/package.json": "{ not valid json",
+      "packages/broken/src/index.ts": "",
     });
-    expect(resolver.resolve("src/index.ts", "#lib/a")).toBeNull();
-    expect(resolver.isLocal("src/index.ts", "#lib/a")).toBe(true);
+    expect(resolver.resolve("packages/broken/src/index.ts", "#lib/a")).toBeNull();
+    expect(resolver.isLocal("packages/broken/src/index.ts", "#lib/a")).toBe(true);
   });
 });
 
